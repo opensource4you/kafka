@@ -224,7 +224,9 @@ jobs:
   test:
     needs: [configure, validate, load-catalog]
     if: ${{ ! needs.configure.outputs.is-draft }}
-    runs-on: ubuntu-latest
+    # The two full test suites (no flaky, no new) are by far the slowest jobs, so they run on the
+    # larger community runners. The flaky and new suites stay on the GitHub-hosted runners.
+    runs-on: ${{ (!matrix.run-flaky && !matrix.run-new) && fromJSON('["self-hosted", "linux", "kafka-junit"]') || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -252,7 +254,6 @@ jobs:
           java-version: ${{ matrix.java }}
           gradle-cache-read-only: ${{ !inputs.is-trunk }}
           gradle-cache-write-only: ${{ inputs.is-trunk }}
-          develocity-access-key: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
 
       # If the load-catalog job failed, we won't be able to download the artifact. Since we don't want this to fail
       # the overall workflow, so we'll continue here without a test catalog.
