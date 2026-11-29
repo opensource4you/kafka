@@ -88,10 +88,17 @@ runs:
       # since that is redundant.
       run: |
         set +e
+        # A test fork has up to 3G of heap, and with metaspace, thread stacks and native memory it
+        # can take about 4G. We keep 8G for the Gradle daemon and the OS.
+        # GitHub-hosted runners stay at 4 forks, larger runners use what their memory and CPUs allow.
+        FORKS=$(( ($(free -g | awk '/^Mem:/{print $2}') - 8) / 4 ))
+        (( FORKS > $(nproc) )) && FORKS=$(nproc)
+        (( FORKS < 4 )) && FORKS=4
+        echo "cpu $(nproc), maxParallelForks=$FORKS"
         ./.github/scripts/thread-dump.sh &
         timeout ${TIMEOUT_MINUTES}m ./gradlew --build-cache --continue --no-scan \
         -PtestLoggingEvents=started,passed,skipped,failed \
-        -PmaxParallelForks=4 \
+        -PmaxParallelForks=$FORKS \
         -PmaxTestRetries=$TEST_RETRIES -PmaxTestRetryFailures=10 \
         -Pkafka.test.catalog.file=$TEST_CATALOG \
         -Pkafka.test.run.new=$RUN_NEW_TESTS \
