@@ -88,9 +88,10 @@ runs:
       # since that is redundant.
       run: |
         set +e
-        # Each test fork can use up to 3G of heap and we keep 8G for the Gradle daemon and the OS.
+        # A test fork has up to 3G of heap, and with metaspace, thread stacks and native memory it
+        # can take about 4G. We keep 8G for the Gradle daemon and the OS.
         # GitHub-hosted runners stay at 4 forks, larger runners use what their memory and CPUs allow.
-        FORKS=$(( ($(free -g | awk '/^Mem:/{print $2}') - 8) / 3 ))
+        FORKS=$(( ($(free -g | awk '/^Mem:/{print $2}') - 8) / 4 ))
         (( FORKS > $(nproc) )) && FORKS=$(nproc)
         (( FORKS < 4 )) && FORKS=4
         echo "cpu $(nproc), maxParallelForks=$FORKS"
